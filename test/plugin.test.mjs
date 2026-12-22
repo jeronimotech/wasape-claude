@@ -1,7 +1,7 @@
 // The built plugin, as Claude Code runs it, against a stand-in for wasape.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -45,11 +45,11 @@ async function wasape({ permissions = true, approve = false } = {}) {
 }
 
 /** Starts the plugin and shakes hands as Claude Code does. */
-async function claude({ server, channel = true, key = 'wag_1' } = {}) {
+async function claude({ server, channel = true, key = 'wag_1', plugin = PLUGIN } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'wasape-'))
   cleanup.push(() => rmSync(dir, { recursive: true, force: true }))
   if (server && key) writeFileSync(join(dir, 'config.json'), JSON.stringify({ server, key }))
-  const p = spawn('node', [PLUGIN], { env: { ...process.env, WASAPE_STATE_DIR: dir, WASAPE_NO_BROWSER: '1', WASAPE_CHANNEL: channel ? '1' : '0', WASAPE_PROJECT_DIR: '/work/api' }, stdio: ['pipe', 'pipe', 'ignore'] })
+  const p = spawn('node', [plugin], { env: { ...process.env, WASAPE_STATE_DIR: dir, WASAPE_NO_BROWSER: '1', WASAPE_CHANNEL: channel ? '1' : '0', WASAPE_PROJECT_DIR: '/work/api' }, stdio: ['pipe', 'pipe', 'ignore'] })
   cleanup.push(() => p.kill('SIGKILL'))
   const got = []
   let buf = ''
@@ -144,6 +144,19 @@ test('connecting: the key is saved for this user only', async () => {
   assert.equal(statSync(file).mode & 0o777, 0o600)
   await c.use('logout')
   assert.ok(!existsSync(file))
+})
+
+test('the command to start names the marketplace it came from', async () => {
+  const w = await wasape()
+  const root = mkdtempSync(join(tmpdir(), 'plugins-'))
+  cleanup.push(() => rmSync(root, { recursive: true, force: true }))
+  const dir = join(root, 'plugins', 'cache', 'aitmpl', 'wasape', '0.1.2', 'dist')
+  mkdirSync(dir, { recursive: true })
+  copyFileSync(PLUGIN, join(dir, 'server.mjs'))
+  for (const [plugin, from] of [[join(dir, 'server.mjs'), 'aitmpl'], [PLUGIN, 'wasape']]) {
+    const c = await claude({ server: w.url, channel: false, plugin })
+    assert.match((await c.use('status')).text, new RegExp(`plugin:wasape@${from}$`))
+  }
 })
 
 test('disconnected in the panel: it says so and stops', async () => {

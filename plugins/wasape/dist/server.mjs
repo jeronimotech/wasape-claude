@@ -18460,6 +18460,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync as mkdirSync2, readdirSync, readFileSync as readFileSync2, realpathSync, rmSync as rmSync2, statSync, writeFileSync as writeFileSync2 } from "node:fs";
 import { hostname as hostname2 } from "node:os";
 import { basename, extname, join as join2, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
 // src/api.ts
@@ -18483,7 +18484,7 @@ async function request(url, init, ms) {
   }
   return r;
 }
-var JSON_HEADERS = { "content-type": "application/json", "user-agent": "wasape-claude/0.1.1" };
+var JSON_HEADERS = { "content-type": "application/json", "user-agent": "wasape-claude/0.1.2" };
 async function start(server, name) {
   const r = await request(`${server}/connect`, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ name }) }, 15e3);
   return await r.json();
@@ -18602,7 +18603,8 @@ function split(text2, max = 4e3) {
 
 // src/server.ts
 var run = promisify(execFile);
-var START = "claude --dangerously-load-development-channels plugin:wasape@wasape";
+var MARKETPLACE = /[\\/]plugins[\\/]cache[\\/]([\w.-]+)[\\/]wasape[\\/]/.exec(fileURLToPath(import.meta.url))?.[1] ?? "wasape";
+var START = `claude --dangerously-load-development-channels plugin:wasape@${MARKETPLACE}`;
 var INBOX = join2(STATE_DIR, "inbox");
 var MAX_FILE = 16 * 1024 * 1024;
 var log = (s) => process.stderr.write(`wasape: ${s}
@@ -18640,7 +18642,7 @@ var project = process.env.WASAPE_PROJECT_DIR && !process.env.WASAPE_PROJECT_DIR.
 var holder = randomUUID();
 var session = null;
 var mcp = new Server(
-  { name: "whatsapp", version: "0.1.1" },
+  { name: "whatsapp", version: "0.1.2" },
   {
     capabilities: {
       tools: {},

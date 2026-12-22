@@ -39,7 +39,7 @@ async function request(url: string, init: RequestInit, ms: number): Promise<Resp
   return r
 }
 
-const JSON_HEADERS = { 'content-type': 'application/json', 'user-agent': 'wasape-claude/0.1.1' }
+const JSON_HEADERS = { 'content-type': 'application/json', 'user-agent': 'wasape-claude/0.1.2' }
 
 /** Asking to be connected needs no key. */
 export async function start(server: string, name: string): Promise<{ deviceCode: string; code: string; path: string; expiresAt: number }> {

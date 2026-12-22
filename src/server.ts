@@ -9,6 +9,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { hostname } from 'node:os'
 import { basename, extname, join, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { z } from 'zod'
 import { Agent, ApiError, pickUp, start, type Incoming, type Me, type Session } from './api.js'
@@ -16,7 +17,10 @@ import { checkServer, DEFAULT_SERVER, forget, load, save, STATE_DIR } from './co
 import { split, toWhatsApp } from './text.js'
 
 const run = promisify(execFile)
-const START = 'claude --dangerously-load-development-channels plugin:wasape@wasape'
+// Claude Code keeps plugins in …/plugins/cache/<marketplace>/<plugin>/…, and
+// the command to start names the marketplace this one came from.
+const MARKETPLACE = /[\\/]plugins[\\/]cache[\\/]([\w.-]+)[\\/]wasape[\\/]/.exec(fileURLToPath(import.meta.url))?.[1] ?? 'wasape'
+const START = `claude --dangerously-load-development-channels plugin:wasape@${MARKETPLACE}`
 const INBOX = join(STATE_DIR, 'inbox')
 const MAX_FILE = 16 * 1024 * 1024
 const log = (s: string) => process.stderr.write(`wasape: ${s}\n`)
@@ -60,7 +64,7 @@ const holder = randomUUID()
 let session: Session | null = null
 
 const mcp = new Server(
-  { name: 'whatsapp', version: '0.1.1' },
+  { name: 'whatsapp', version: '0.1.2' },
   {
     capabilities: {
       tools: {},
