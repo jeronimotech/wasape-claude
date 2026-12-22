@@ -49,7 +49,7 @@ async function claude({ server, channel = true, key = 'wag_1' } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'wasape-'))
   cleanup.push(() => rmSync(dir, { recursive: true, force: true }))
   if (server && key) writeFileSync(join(dir, 'config.json'), JSON.stringify({ server, key }))
-  const p = spawn('node', [PLUGIN], { env: { ...process.env, WASAPE_STATE_DIR: dir, WASAPE_CHANNEL: channel ? '1' : '0', WASAPE_PROJECT_DIR: '/work/api' }, stdio: ['pipe', 'pipe', 'ignore'] })
+  const p = spawn('node', [PLUGIN], { env: { ...process.env, WASAPE_STATE_DIR: dir, WASAPE_NO_BROWSER: '1', WASAPE_CHANNEL: channel ? '1' : '0', WASAPE_PROJECT_DIR: '/work/api' }, stdio: ['pipe', 'pipe', 'ignore'] })
   cleanup.push(() => p.kill('SIGKILL'))
   const got = []
   let buf = ''

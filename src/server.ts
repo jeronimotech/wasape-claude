@@ -60,7 +60,7 @@ const holder = randomUUID()
 let session: Session | null = null
 
 const mcp = new Server(
-  { name: 'whatsapp', version: '0.1.0' },
+  { name: 'whatsapp', version: '0.1.1' },
   {
     capabilities: {
       tools: {},
@@ -122,6 +122,13 @@ function outgoing(path: string) {
   return { file: { data: readFileSync(real).toString('base64') }, fileName: basename(real), mimetype: TYPES[extname(real).toLowerCase()] ?? 'application/octet-stream' }
 }
 
+/** Opens the page to approve this computer, if it is on the server we asked. */
+async function browse(url: URL, server: string): Promise<boolean> {
+  if (process.env.WASAPE_NO_BROWSER || url.origin !== server) return false
+  const [cmd, args] = process.platform === 'darwin' ? ['open', [url.href]] : process.platform === 'win32' ? ['rundll32', ['url.dll,FileProtocolHandler', url.href]] : ['xdg-open', [url.href]]
+  try { await run(cmd as string, args as string[], { timeout: 5000 }); return true } catch { return false }
+}
+
 let link: { server: string; deviceCode: string; expiresAt: number } | null = null
 
 const Reply = z.object({ text: z.string().default(''), reply_to: z.string().optional(), files: z.array(z.string()).max(10).default([]) })
@@ -164,7 +171,9 @@ async function use(name: string, args: unknown) {
       const server = checkServer(Login.parse(args ?? {}).server || DEFAULT_SERVER)
       const l = await start(server, hostname().replace(/\.local$/, '').slice(0, 100) || 'computer')
       link = { server, deviceCode: l.deviceCode, expiresAt: l.expiresAt }
-      return text(`Code: ${l.code}\nLink: ${server}${l.path}\nThe code works for ten minutes. Show both to the user, then call login_wait.`)
+      const url = new URL(l.path, server)
+      const opened = await browse(url, server)
+      return text(`Code: ${l.code}\nLink: ${url.href}\n${opened ? 'The link was opened in their browser. ' : ''}The code works for ten minutes. Write the code and the whole link to the user, then call login_wait.`)
     }
     case 'login_wait': {
       if (!link) throw new Error('call login_start first')

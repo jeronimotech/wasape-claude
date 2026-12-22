@@ -18483,7 +18483,7 @@ async function request(url, init, ms) {
   }
   return r;
 }
-var JSON_HEADERS = { "content-type": "application/json", "user-agent": "wasape-claude/0.1.0" };
+var JSON_HEADERS = { "content-type": "application/json", "user-agent": "wasape-claude/0.1.1" };
 async function start(server, name) {
   const r = await request(`${server}/connect`, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ name }) }, 15e3);
   return await r.json();
@@ -18640,7 +18640,7 @@ var project = process.env.WASAPE_PROJECT_DIR && !process.env.WASAPE_PROJECT_DIR.
 var holder = randomUUID();
 var session = null;
 var mcp = new Server(
-  { name: "whatsapp", version: "0.1.0" },
+  { name: "whatsapp", version: "0.1.1" },
   {
     capabilities: {
       tools: {},
@@ -18710,6 +18710,16 @@ function outgoing(path) {
   if (s.size > MAX_FILE) throw new Error(`${path} is larger than 16 MB`);
   return { file: { data: readFileSync2(real).toString("base64") }, fileName: basename(real), mimetype: TYPES[extname(real).toLowerCase()] ?? "application/octet-stream" };
 }
+async function browse(url, server) {
+  if (process.env.WASAPE_NO_BROWSER || url.origin !== server) return false;
+  const [cmd, args] = process.platform === "darwin" ? ["open", [url.href]] : process.platform === "win32" ? ["rundll32", ["url.dll,FileProtocolHandler", url.href]] : ["xdg-open", [url.href]];
+  try {
+    await run(cmd, args, { timeout: 5e3 });
+    return true;
+  } catch {
+    return false;
+  }
+}
 var link = null;
 var Reply = external_exports.object({ text: external_exports.string().default(""), reply_to: external_exports.string().optional(), files: external_exports.array(external_exports.string()).max(10).default([]) });
 var React = external_exports.object({ message_id: external_exports.string(), emoji: external_exports.string() });
@@ -18749,9 +18759,11 @@ async function use(name, args) {
       const server = checkServer(Login.parse(args ?? {}).server || DEFAULT_SERVER);
       const l = await start(server, hostname2().replace(/\.local$/, "").slice(0, 100) || "computer");
       link = { server, deviceCode: l.deviceCode, expiresAt: l.expiresAt };
+      const url = new URL(l.path, server);
+      const opened = await browse(url, server);
       return text(`Code: ${l.code}
-Link: ${server}${l.path}
-The code works for ten minutes. Show both to the user, then call login_wait.`);
+Link: ${url.href}
+${opened ? "The link was opened in their browser. " : ""}The code works for ten minutes. Write the code and the whole link to the user, then call login_wait.`);
     }
     case "login_wait": {
       if (!link) throw new Error("call login_start first");
