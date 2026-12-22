@@ -1,0 +1,14 @@
+{
+  "name": "wasape",
+  "owner": { "name": "wasape", "url": "https://wasape.com" },
+  "metadata": { "description": "Claude Code on WhatsApp, through wasape" },
+  "plugins": [
+    {
+      "name": "wasape",
+      "source": "./plugins/wasape",
+      "description": "Talk to Claude Code from WhatsApp: a group for each project, and permissions approved from your phone.",
+      "category": "communication",
+      "homepage": "https://wasape.com/guides/claude-code/"
+    }
+  ]
+}
