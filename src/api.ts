@@ -20,8 +20,9 @@ export type Incoming =
       media?: { mimetype: string | null; fileName: string | null; size: number | null }
     }
   | { seq: number; type: 'permission'; requestId: string; behavior: 'allow' | 'deny' }
+  | { seq: number; type: 'draft'; draftId: string; to: string; status: 'sent' | 'denied' | 'failed'; error?: string }
 
-export type Me = { name: string; owners: string[]; permissions: boolean; lang: 'es' | 'en'; state: string }
+export type Me = { name: string; owners: string[]; permissions: boolean; contacts?: boolean; lang: 'es' | 'en'; state: string }
 export type Session = { id: string; name: string; inviteLink: string | null }
 
 async function request(url: string, init: RequestInit, ms: number): Promise<Response> {
@@ -39,7 +40,7 @@ async function request(url: string, init: RequestInit, ms: number): Promise<Resp
   return r
 }
 
-const JSON_HEADERS = { 'content-type': 'application/json', 'user-agent': 'wasape-claude/0.1.2' }
+const JSON_HEADERS = { 'content-type': 'application/json', 'user-agent': 'wasape-claude/0.2.0' }
 
 /** Asking to be connected needs no key. */
 export async function start(server: string, name: string): Promise<{ deviceCode: string; code: string; path: string; expiresAt: number }> {
@@ -95,6 +96,10 @@ export class Agent {
   }
   async ask(session: string, p: { requestId: string; tool: string; description: string; preview: string }): Promise<void> {
     await this.call('POST', `/sessions/${session}/permissions`, p)
+  }
+  /** Asks the owner to let a message to someone else go out. */
+  async draft(session: string, d: { to: string; phoneEnding?: string; text: string }): Promise<{ id: string; to: string }> {
+    return (await (await this.call('POST', `/sessions/${session}/drafts`, d)).json()) as { id: string; to: string }
   }
   async file(session: string, messageId: string): Promise<Buffer> {
     const r = await this.call('GET', `/sessions/${session}/media/${encodeURIComponent(messageId)}`, undefined, 60_000)

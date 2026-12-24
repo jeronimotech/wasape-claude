@@ -1,6 +1,6 @@
 {
   "name": "wasape",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "WhatsApp channel for Claude Code: a group for each project, and permissions approved from your phone. Connect with /wasape:login.",
   "author": { "name": "wasape", "url": "https://wasape.com" },
   "homepage": "https://wasape.com/guides/claude-code/",

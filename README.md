@@ -5,6 +5,7 @@ Talk to [Claude Code](https://code.claude.com) from WhatsApp while it works on y
 - **A group for each project.** Open Claude Code in three folders and you get three WhatsApp groups. Each one talks to its own agent.
 - **Permissions from your phone.** Claude asks, and you answer with 👍 or 👎.
 - **Photos and files**, both ways.
+- **Messages to other people**, if you turn it on: Claude writes, and nothing goes out until you approve that exact text with 👍.
 - **It obeys only you.** The server decides who is heard, so what others write never reaches your computer.
 
 > wasape and this plugin are not affiliated with WhatsApp, Meta or Anthropic. WhatsApp can ban numbers that use unofficial clients: use a number for Claude that you can afford to lose.
@@ -45,6 +46,10 @@ To type less, add this to your shell's settings: `alias claudew='claude --danger
 | `/wasape:login` | Connects this computer |
 | `/wasape:status` | Says whether it works, and what is wrong if it does not |
 | `/wasape:logout` | Forgets the key on this computer. Removing the computer in the wasape panel is what cuts it off for good |
+
+## Writing to other people
+
+"Tell Ana the meeting moved to 4": Claude drafts the message with `message_contact`, and you get it in the group with its recipient. 👍 sends it as it is, 👎 discards it. It is off until you choose, in the wasape panel, which number these messages go out from, and it is not part of the free Dev plan. One person at a time, text only, up to 20 a day. Claude does not see the replies.
 
 ## Good to know
 

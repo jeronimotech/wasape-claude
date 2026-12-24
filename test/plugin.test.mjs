@@ -36,6 +36,7 @@ async function wasape({ permissions = true, approve = false } = {}) {
       return json(200, { data: queue.splice(0) })
     }
     if (p.startsWith('/sessions/s/media/')) { res.writeHead(200); return res.end('PNG') }
+    if (p.endsWith('/drafts')) return call.body.to === 'Ana' ? json(409, { type: 'several_contacts', detail: 'several contacts match: Ana Ruiz (…5678)' }) : json(202, { id: 'D1', to: 'Ana Ruiz (…5678)' })
     if (req.method === 'POST' && p.endsWith('/messages')) return json(202, { id: `OUT${seen.length}` })
     res.writeHead(204); res.end()
   })
@@ -101,6 +102,22 @@ test('permissions go to the phone and come back', async () => {
   assert.equal(c.notes(CHANNEL).length, 0)
 })
 
+test('a message to someone else is a draft until the user approves it', async () => {
+  const w = await wasape()
+  const c = await claude({ server: w.url })
+  await until('listening', async () => (await c.use('status')).text.startsWith('Connected'))
+  assert.match((await c.use('message_contact', { to: 'Ana', text: 'x' })).text, /5678/)
+  assert.ok((await c.use('message_contact', { to: 'Ana', phone_ending: '56', text: 'x' })).bad)
+  const r = await c.use('message_contact', { to: 'Ana Ruiz', phone_ending: '5678', text: '**Hola**' })
+  assert.match(r.text, /has not been sent/)
+  assert.deepEqual(w.seen.filter((x) => x.path.endsWith('/drafts')).at(-1).body, { to: 'Ana Ruiz', phoneEnding: '5678', text: '*Hola*' })
+  assert.ok(!w.seen.some((x) => x.path.endsWith('/messages')))
+  w.queue.push({ seq: 3, type: 'draft', draftId: 'D1', to: 'Ana Ruiz (…5678)', status: 'sent' })
+  const [m] = await until('outcome', () => c.notes(CHANNEL).length && c.notes(CHANNEL))
+  assert.match(m.content, /Ana Ruiz .* approved and sent/)
+  assert.equal(m.meta.kind, 'draft')
+})
+
 test('without leave to approve, Claude Code does not relay permissions', async () => {
   const w = await wasape({ permissions: false })
   const c = await claude({ server: w.url })
@@ -150,7 +167,7 @@ test('the command to start names the marketplace it came from', async () => {
   const w = await wasape()
   const root = mkdtempSync(join(tmpdir(), 'plugins-'))
   cleanup.push(() => rmSync(root, { recursive: true, force: true }))
-  const dir = join(root, 'plugins', 'cache', 'aitmpl', 'wasape', '0.1.2', 'dist')
+  const dir = join(root, 'plugins', 'cache', 'aitmpl', 'wasape', '0.2.0', 'dist')
   mkdirSync(dir, { recursive: true })
   copyFileSync(PLUGIN, join(dir, 'server.mjs'))
   for (const [plugin, from] of [[join(dir, 'server.mjs'), 'aitmpl'], [PLUGIN, 'wasape']]) {
